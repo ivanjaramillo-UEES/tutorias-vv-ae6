@@ -1,0 +1,50 @@
+@startuml
+title SEQ03 - Reservar tutoría
+hide footbox
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam sequenceParticipantBackgroundColor transparent
+skinparam sequenceLifeLineBackgroundColor transparent
+
+actor Estudiante
+participant ServicioReserva as Servicio
+participant DisponibilidadRepository as RepoHorario
+participant Disponibilidad as Horario
+participant ReservaRepository as RepoReserva
+
+Estudiante -> Servicio : reservar(estudianteId, horarioId)
+
+Servicio -> Servicio : validarTexto(estudianteId, "estudianteId")
+break estudianteId nulo, vacío o solo espacios
+    Servicio --> Estudiante : IllegalArgumentException
+end
+
+Servicio -> Servicio : validarTexto(horarioId, "horarioId")
+break horarioId nulo, vacío o solo espacios
+    Servicio --> Estudiante : IllegalArgumentException
+end
+
+Servicio -> RepoHorario : findById(horarioId)
+RepoHorario --> Servicio : Optional<Disponibilidad>
+
+break Horario inexistente
+    Servicio --> Estudiante : IllegalArgumentException
+end
+
+Servicio -> Horario : isDisponible()
+Horario --> Servicio : disponible
+
+break Horario ocupado
+    Servicio --> Estudiante : HorarioNoDisponibleException
+end
+
+create participant Reserva
+Servicio -> Reserva : new Reserva(UUID.randomUUID().toString(), estudianteId, horarioId)
+Servicio -> Horario : ocupar()
+Servicio -> RepoHorario : save(disponibilidad)
+RepoHorario --> Servicio : disponibilidad
+Servicio -> RepoReserva : save(reserva)
+RepoReserva --> Servicio : reserva
+Servicio --> Estudiante : reserva ACTIVA
+
+@enduml

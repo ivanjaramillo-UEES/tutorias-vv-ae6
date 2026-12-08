@@ -1,0 +1,99 @@
+@startuml
+skinparam backgroundColor transparent
+skinparam shadowing false
+skinparam classBackgroundColor transparent
+skinparam classBorderColor Black
+skinparam classFontColor Black
+skinparam ArrowColor Black
+skinparam classAttributeIconSize 0
+hide circle
+
+title Proyecto base - Sistema de reservas de tutorías
+top to bottom direction
+skinparam classAttributeIconSize 0
+hide empty members
+
+class ServicioReserva {
+  - reservaRepository : ReservaRepository {readOnly}
+  - disponibilidadRepository : DisponibilidadRepository {readOnly}
+  + ServicioReserva(reservaRepository : ReservaRepository, disponibilidadRepository : DisponibilidadRepository)
+  + reservar(estudianteId : String, horarioId : String) : Reserva
+  + cancelar(reservaId : String) : Reserva
+  - {static} validarTexto(valor : String, campo : String) : void
+}
+
+class Reserva {
+  - id : String {readOnly}
+  - estudianteId : String {readOnly}
+  - horarioId : String {readOnly}
+  - estado : EstadoReserva
+  + Reserva(id : String, estudianteId : String, horarioId : String)
+  + getId() : String
+  + getEstudianteId() : String
+  + getHorarioId() : String
+  + getEstado() : EstadoReserva
+  + cancelar() : void
+}
+
+class Disponibilidad {
+  - horarioId : String {readOnly}
+  - disponible : boolean
+  + Disponibilidad(horarioId : String, disponible : boolean)
+  + getHorarioId() : String
+  + isDisponible() : boolean
+  + ocupar() : void
+  + liberar() : void
+}
+
+interface ReservaRepository {
+  + save(reserva : Reserva) : Reserva
+  + findById(id : String) : Optional<Reserva>
+}
+
+interface DisponibilidadRepository {
+  + save(disponibilidad : Disponibilidad) : Disponibilidad
+  + findById(horarioId : String) : Optional<Disponibilidad>
+}
+
+class InMemoryReservaRepository {
+  - data : Map<String, Reserva> {readOnly}
+  + save(reserva : Reserva) : Reserva
+  + findById(id : String) : Optional<Reserva>
+}
+
+class InMemoryDisponibilidadRepository {
+  - data : Map<String, Disponibilidad> {readOnly}
+  + save(disponibilidad : Disponibilidad) : Disponibilidad
+  + findById(horarioId : String) : Optional<Disponibilidad>
+}
+
+enum EstadoReserva {
+  ACTIVA
+  CANCELADA
+}
+
+class HorarioNoDisponibleException {
+  + HorarioNoDisponibleException(horarioId : String)
+}
+
+class RuntimeException <<Java>>
+
+ServicioReserva --> ReservaRepository : utiliza
+ServicioReserva --> DisponibilidadRepository : utiliza
+ServicioReserva ..> Reserva : crea y cancela
+ServicioReserva ..> Disponibilidad : ocupa y libera
+ServicioReserva ..> HorarioNoDisponibleException : lanza
+
+ReservaRepository <|.. InMemoryReservaRepository
+DisponibilidadRepository <|.. InMemoryDisponibilidadRepository
+
+ReservaRepository ..> Reserva : contrato
+DisponibilidadRepository ..> Disponibilidad : contrato
+
+InMemoryReservaRepository "1" --> "0..*" Reserva : almacena
+InMemoryDisponibilidadRepository "1" --> "0..*" Disponibilidad : almacena
+
+Reserva --> EstadoReserva : estado
+HorarioNoDisponibleException --|> RuntimeException
+
+@enduml
